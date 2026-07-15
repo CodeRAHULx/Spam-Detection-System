@@ -27,21 +27,11 @@ const { corsOptions } = require('./config/corsConfig');
 require('./jobs/archivalCron');
 require('./jobs/webhookRetryCron');
 const { preventCacheStampede } = require('./middleware/cacheMiddleware');
-// Add EvoMail routes
+
+// Issue #876: route modules must be imported before app is created,
+// but app.use() calls must happen AFTER `const app = express()` below.
 const evoMailRoutes = require('./routes/evoMailRoutes');
-app.use('/api/evomail', evoMailRoutes);
-// ===== STARTUP TIMER =====
-const SERVER_START_TIME = Date.now();
-const startupLogs = [];
-// Add VBSF routes
 const visualRoutes = require('./routes/visualRoutes');
-app.use('/api/visual', visualRoutes);
-const logStartupTime= (component, startTime) => {
-
-
-// Add EvoMail routes
-const evoMailRoutes = require('./routes/evoMailRoutes');
-app.use('/api/evomail', evoMailRoutes);
 
 const healthRoutes = require("./routes/healthRoutes");
 const predictionRoutes = require("./routes/predictionRoutes");
@@ -60,7 +50,6 @@ const logStartupTime = (component, startTime) => {
   logger.info(`⏱️ ${component} loaded in ${elapsed}ms`);
 };
 
-
 const mongoose = require("mongoose");
 
 const History = require("./models/History");
@@ -69,11 +58,14 @@ const User = require("./models/User");
 const { matchKeywordRule } = require("./utils/keywordRules");
 
 const displayBanner = require('./utils/banner');
-  const { upload } = require('./config/multerConfig');
+const { upload } = require('./config/multerConfig');
 const FormData = require("form-data");
 
 const app = express();
 
+// Feature routes — registered here, safely after `app` is created (issue #876).
+app.use('/api/evomail', evoMailRoutes);
+app.use('/api/visual', visualRoutes);
 
 // Apply standard throttling to the heavy ML prediction route
 const { apiLimiter } = require('./middleware/rateLimiter');

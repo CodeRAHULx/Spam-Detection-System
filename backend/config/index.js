@@ -10,4 +10,5 @@ const config = {
 
 const env = process.env.NODE_ENV || 'development';
 
-module.exports = config[env] || configs.development;
+// Fall back to the development config when NODE_ENV is unrecognised.
+module.exports = config[env] || config.development;

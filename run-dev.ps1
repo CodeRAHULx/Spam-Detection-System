@@ -13,7 +13,8 @@ function Verify-Command ($name) {
 }
 Verify-Command "python"
 Verify-Command "node"
-Verify-Command "npm"
+# On Windows, `npm` is a PowerShell script — use the CMD shim to avoid execution-policy errors.
+Verify-Command "npm.cmd"
 
 # 2. Setup Python Virtual Environment & Dependencies
 $VENV_PATH = Join-Path $PSScriptRoot "venv"
@@ -31,7 +32,7 @@ $BACKEND_NODE_DIR = Join-Path $PSScriptRoot "backend"
 if (-not (Test-Path (Join-Path $BACKEND_NODE_DIR "node_modules"))) {
     Write-Host "📦 Installing Node gateway dependencies..." -ForegroundColor Yellow
     Push-Location $BACKEND_NODE_DIR
-    npm install
+    npm.cmd install
     Pop-Location
 }
 
@@ -40,7 +41,7 @@ $FRONTEND_NODE_DIR = Join-Path $PSScriptRoot "frontend"
 if (-not (Test-Path (Join-Path $FRONTEND_NODE_DIR "node_modules"))) {
     Write-Host "📦 Installing React frontend dependencies..." -ForegroundColor Yellow
     Push-Location $FRONTEND_NODE_DIR
-    npm install
+    npm.cmd install
     Pop-Location
 }
 
@@ -48,9 +49,10 @@ if (-not (Test-Path (Join-Path $FRONTEND_NODE_DIR "node_modules"))) {
 Write-Host "🔥 Starting Flask ML API, Node Gateway, and React Frontend..." -ForegroundColor Green
 
 # Define jobs or processes
-$FlaskProc = Start-Process "$VENV_PATH\Scripts\python.exe" -ArgumentList "backend/api.py" -NoNewWindow -PassThru
-$NodeProc = Start-Process "node" -ArgumentList "backend/server.js" -WorkingDirectory $BACKEND_NODE_DIR -NoNewWindow -PassThru
-$ViteProc = Start-Process "npm" -ArgumentList "run dev" -WorkingDirectory $FRONTEND_NODE_DIR -NoNewWindow -PassThru
+# Flask: run api.py from within the backend directory so relative imports resolve.
+$FlaskProc = Start-Process "$VENV_PATH\Scripts\python.exe" -ArgumentList "api.py" -WorkingDirectory $BACKEND_NODE_DIR -NoNewWindow -PassThru
+$NodeProc = Start-Process "node" -ArgumentList "server.js" -WorkingDirectory $BACKEND_NODE_DIR -NoNewWindow -PassThru
+$ViteProc = Start-Process "npm.cmd" -ArgumentList "run dev" -WorkingDirectory $FRONTEND_NODE_DIR -NoNewWindow -PassThru
 
 Write-Host "💡 All services are running! Press Ctrl+C to terminate all services." -ForegroundColor Cyan
 
